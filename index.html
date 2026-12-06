@@ -95,13 +95,17 @@ const cls = k => k === 'Đạt' ? 'chip c-ok' : (k.indexOf('Thiếu') === 0 ? 'c
 if (!kq.length) { document.getElementById('lead').textContent = 'Chưa có số liệu. Mr sẽ cập nhật sau buổi kiểm tra đầu tiên.'; }
 const lastWeek = kq.length ? Math.max(...kq.map(r => r.tuan)) : 0;
 const lastRows = kq.filter(r => r.tuan === lastWeek);
+// Sau khi cập nhật tuần n, phần Bài tuần chuyển sang bài tuần n+1
+const baiWeek = Math.min(16, Math.max(weekNow, lastWeek + 1));
+const baiStart = new Date(start.getTime() + (baiWeek - 1) * 7 * 864e5);
+const dm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 const lead = document.getElementById('lead');
 if (lastRows.length) lead.append('Hết tuần ', el('b', null, String(lastWeek)), ', ', el('b', null, String(lastRows.filter(r => r.ket_qua === 'Đạt').length)), ' trên ', el('b', null, String(lastRows.length)), ' bạn đạt mục tiêu tuần: ', el('b', null, String(lastRows[0].md)), ' câu Dictation và ', el('b', null, String(lastRows[0].ms)), ' câu Shadowing làm thêm trong tuần.');
 document.getElementById('foot').textContent = (lastRows.length ? 'Cập nhật ngày ' + lastRows[0].ngay_lay_so + ' · ' : '') + 'Mr Michael';
 
-document.getElementById('bt-title').textContent = 'Bài tuần ' + weekNow;
+document.getElementById('bt-title').textContent = 'Bài tuần ' + baiWeek + (baiWeek > weekNow ? ' (bắt đầu Thứ Hai ' + dm(baiStart) + ')' : '');
 const bai = document.getElementById('bai');
-lt.filter(r => r.tuan === weekNow).forEach(r => {
+lt.filter(r => r.tuan === baiWeek).forEach(r => {
   const b = el('div', 'lesson');
   b.append(el('div', 'day', r.ngay + ' · Dictation ' + r.che_do + ', ' + r.toc_do), el('div', 'name', r.ten), el('div', 'day', r.cap + ', ' + r.do_dai + ', ' + r.so_cau + ' câu'));
   [['Dictation', r.link_dictation, ''], ['Shadowing', r.link_shadowing, 's']].forEach(([t, u, c]) => { if (/^https:\/\//.test(u)) { const a = el('a', c, 'Mở ' + t); a.append(el('span', 'sr', ' (mở tab mới, bài ' + r.ten + ')')); a.href = u; a.target = '_blank'; a.rel = 'noopener'; b.append(a); } });
@@ -132,15 +136,15 @@ function drawMe() {
     bar.append(f, mk); row.append(el('span', null, lab), bar, el('span', 'num', v + ' / ' + m)); box.append(row);
   });
   const chips = el('div', 'chips'); b.rows.forEach(r => chips.append(el('span', cls(r.ket_qua), 'Tuần ' + r.tuan + ': ' + r.ket_qua))); box.append(chips);
-  const nx = mt(weekNow), dt = Math.max(0, l.md - l.td), st = Math.max(0, l.ms - l.ts);
+  const nx = mt(baiWeek), dt = Math.max(0, l.md - l.td), st = Math.max(0, l.ms - l.ts);
   box.append(el('p', 'note', (dt + st === 0 ? 'Tuần ' + l.tuan + ' em đủ mục tiêu. ' : 'Tuần ' + l.tuan + ' em còn thiếu ' + [dt ? dt + ' câu Dictation' : '', st ? st + ' câu Shadowing' : ''].filter(Boolean).join(' và ') + '. Không sao, tuần mới tính lại từ đầu. ')
-    + (weekNow > l.tuan ? 'Mục tiêu tuần ' + weekNow + ': ' + nx.d + ' câu Dictation và ' + nx.s + ' câu Shadowing.' : '')
+    + (baiWeek > l.tuan ? 'Mục tiêu tuần ' + baiWeek + ': ' + nx.d + ' câu Dictation và ' + nx.s + ' câu Shadowing.' : '')
     + ' Tổng từ đầu khóa: ' + l.dictation + ' Dictation, ' + l.shadowing + ' Shadowing.'));
 }
 
 function drawFig() {
   const box = document.getElementById('fig'), W = box.clientWidth || 320, H = 240, m = {l: 36, r: 8, t: 22, b: 26};
-  const wk = Math.max(lastWeek, weekNow);
+  const wk = Math.max(lastWeek, baiWeek);
   const weeks = []; for (let w = Math.max(1, wk - 7); w <= wk; w++) weeks.push(w);
   const mine = chosen ? Object.fromEntries(by[chosen].map(r => [r.tuan, r])) : {};
   const ymax = Math.max(...weeks.map(w => Math.max(mt(w).d, mt(w).s)), ...Object.values(mine).map(r => Math.max(r.td, r.ts)), 10) * 1.12;
